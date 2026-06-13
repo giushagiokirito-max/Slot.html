@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>სლოტ მანქანა 🎰</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #FFD700; --gold-dark: #B8860B; --red: #C0392B;
+      --bg: #0a0a0f; --panel: #12121c; --accent: #e63946; --win: #2ecc71;
+    }
+    body {
+      background: var(--bg); min-height: 100vh; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      font-family: 'Inter', sans-serif; color: #fff; padding: 20px;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(198,40,40,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(255,215,0,0.06) 0%, transparent 60%);
+    }
+    h1 {
+      font-family: 'Orbitron', monospace; font-size: clamp(1.4rem,5vw,2.4rem);
+      font-weight: 900; letter-spacing: 0.12em; color: var(--gold);
+      text-shadow: 0 0 20px rgba(255,215,0,0.5), 0 2px 4px rgba(0,0,0,0.8);
+      margin-bottom: 8px; text-align: center;
+    }
+    .subtitle {
+      font-size: 0.85rem; color: rgba(255,255,255,0.4);
+      letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 28px; text-align: center;
+    }
+    .machine {
+      background: var(--panel); border: 2px solid rgba(255,215,0,0.25);
+      border-radius: 24px; padding: 28px 24px 24px; width: 100%; max-width: 440px;
+      box-shadow: 0 0 60px rgba(198,40,40,0.15), 0 0 0 1px rgba(255,255,255,0.04),
+        inset 0 1px 0 rgba(255,255,255,0.08); position: relative;
+    }
+    .stats { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; }
+    .stat-box {
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,215,0,0.15);
+      border-radius: 10px; padding: 10px 16px; flex: 1; text-align: center;
+    }
+    .stat-box label {
+      display: block; font-size: 0.65rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 4px;
+    }
+    .stat-box span { font-family: 'Orbitron', monospace; font-size: 1.1rem; font-weight: 700; color: var(--gold); }
+    .reels-window {
+      background: #0d0d16; border: 2px solid rgba(255,215,0,0.2);
+      border-radius: 14px; overflow: hidden; position: relative;
+      height: 140px; display: flex; gap: 0; margin-bottom: 6px;
+      box-shadow: inset 0 4px 20px rgba(0,0,0,0.6);
+    }
+    .payline {
+      position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%);
+      height: 2px; background: linear-gradient(90deg, transparent, rgba(255,215,0,0.6), transparent);
+      z-index: 10; pointer-events: none;
+    }
+    .reels-window::before, .reels-window::after {
+      content: ''; position: absolute; left: 0; right: 0; height: 36px; z-index: 9; pointer-events: none;
+    }
+    .reels-window::before { top: 0; background: linear-gradient(to bottom, #0d0d16, transparent); }
+    .reels-window::after  { bottom: 0; background: linear-gradient(to top, #0d0d16, transparent); }
+    .reel {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 3rem; line-height: 1; border-right: 1px solid rgba(255,255,255,0.05);
+    }
+    .reel:last-child { border-right: none; }
+    .reel.win-flash { animation: winFlash 0.6s ease 3; }
+    @keyframes winFlash {
+      0%,100% { background: transparent; }
+      50% { background: rgba(46,204,113,0.18); }
+    }
+    .message {
+      text-align: center; height: 28px; font-size: 0.9rem; font-weight: 600;
+      letter-spacing: 0.05em; margin-bottom: 18px; transition: color 0.3s;
+    }
+    .message.win  { color: var(--win); }
+    .message.loss { color: rgba(255,255,255,0.3); }
+    .message.big  { color: var(--gold); font-size: 1rem; }
+    .bet-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; }
+    .bet-row label { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.4); }
+    .bet-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #fff;
+      border-radius: 6px; padding: 5px 12px; font-size: 0.8rem; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .bet-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,215,0,0.3); }
+    .bet-display { font-family: 'Orbitron', monospace; font-weight: 700; font-size: 1rem; color: var(--gold); min-width: 40px; text-align: center; }
+    .spin-btn {
+      width: 100%; padding: 16px; border: none; border-radius: 12px;
+      font-family: 'Orbitron', monospace; font-size: 1rem; font-weight: 900;
+      letter-spacing: 0.15em; cursor: pointer;
+      background: linear-gradient(135deg, #c0392b 0%, #e74c3c 50%, #c0392b 100%);
+      color: #fff; box-shadow: 0 4px 20px rgba(192,57,43,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+      transition: transform 0.1s, box-shadow 0.1s, opacity 0.2s;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .spin-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(192,57,43,0.65), inset 0 1px 0 rgba(255,255,255,0.15); }
+    .spin-btn:active:not(:disabled) { transform: translateY(1px); }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .payout-table {
+      margin-top: 22px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px; padding: 12px 16px;
+    }
+    .payout-table h3 { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 10px; }
+    .payout-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .payout-row:last-child { border-bottom: none; }
+    .payout-row .emojis { letter-spacing: 2px; }
+    .payout-row .mult { color: var(--gold); font-weight: 600; }
+    @keyframes reelSpin { 0% { transform: translateY(0); } 25% { transform: translateY(-8px); } 75% { transform: translateY(8px); } 100% { transform: translateY(0); } }
+    .spinning { animation: reelSpin 0.08s linear infinite; }
+  </style>
+</head>
+<body>
+
+<h1>🎰 სლოტ მანქანა</h1>
+<p class="subtitle">გააბრუნე და გაიმარჯვე</p>
+
+<div class="machine">
+  <div class="stats">
+    <div class="stat-box"><label>ბალანსი</label><span id="balance">1000</span></div>
+    <div class="stat-box"><label>მოგება</label><span id="lastWin" style="color:#2ecc71">0</span></div>
+    <div class="stat-box"><label>ბრუნვები</label><span id="spinCount" style="color:rgba(255,255,255,0.7)">0</span></div>
+  </div>
+
+  <div class="reels-window">
+    <div class="payline"></div>
+    <div class="reel" id="r0">🍒</div>
+    <div class="reel" id="r1">🍋</div>
+    <div class="reel" id="r2">🍇</div>
+  </div>
+
+  <div class="message loss" id="message">გასახვევი, გამარჯვებას გინატრი!</div>
+
+  <div class="bet-row">
+    <label>ფსონი:</label>
+    <button class="bet-btn" id="betDown">−</button>
+    <span class="bet-display" id="betDisplay">10</span>
+    <button class="bet-btn" id="betUp">+</button>
+    <button class="bet-btn" id="maxBet">MAX</button>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">🎰 გაბრუნება</button>
+
+  <div class="payout-table">
+    <h3>გამარჯვებული კომბინაციები</h3>
+    <div class="payout-row"><span class="emojis">7️⃣ 7️⃣ 7️⃣</span><span class="mult">×50 — ჯეკპოტი!</span></div>
+    <div class="payout-row"><span class="emojis">💎 💎 💎</span><span class="mult">×20</span></div>
+    <div class="payout-row"><span class="emojis">🔔 🔔 🔔</span><span class="mult">×15</span></div>
+    <div class="payout-row"><span class="emojis">🍀 🍀 🍀</span><span class="mult">×10</span></div>
+    <div class="payout-row"><span class="emojis">🍇 🍇 🍇</span><span class="mult">×8</span></div>
+    <div class="payout-row"><span class="emojis">🍋 🍋 🍋</span><span class="mult">×5</span></div>
+    <div class="payout-row"><span class="emojis">🍒 🍒 🍒</span><span class="mult">×4</span></div>
+    <div class="payout-row"><span class="emojis">🍒 🍒 ❓</span><span class="mult">×2 — ორი ალუბალი</span></div>
+  </div>
+</div>
+
+<script>
+// ─── Web Audio sound engine ───────────────────────────────────────────────────
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, type, duration, vol=0.3, delay=0) {
+  const osc  = AC.createOscillator();
+  const gain = AC.createGain();
+  osc.connect(gain); gain.connect(AC.destination);
+  osc.type = type; osc.frequency.setValueAtTime(freq, AC.currentTime + delay);
+  gain.gain.setValueAtTime(vol, AC.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + delay + duration);
+  osc.start(AC.currentTime + delay);
+  osc.stop(AC.currentTime + delay + duration);
+}
+
+function soundSpin() {
+  // rising mechanical noise
+  for (let i = 0; i < 8; i++) {
+    const osc  = AC.createOscillator();
+    const gain = AC.createGain();
+    osc.connect(gain); gain.connect(AC.destination);
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(80 + i*20, AC.currentTime + i*0.07);
+    osc.frequency.linearRampToValueAtTime(200 + i*15, AC.currentTime + i*0.07 + 0.06);
+    gain.gain.setValueAtTime(0.08, AC.currentTime + i*0.07);
+    gain.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + i*0.07 + 0.06);
+    osc.start(AC.currentTime + i*0.07);
+    osc.stop(AC.currentTime + i*0.07 + 0.07);
+  }
+}
+
+function soundClick() {
+  playTone(300, 'square', 0.06, 0.15);
+}
+
+function soundReelStop() {
+  playTone(180, 'square', 0.08, 0.2);
+  playTone(220, 'square', 0.06, 0.12, 0.05);
+}
+
+function soundWin(mult) {
+  if (mult >= 20) {
+    // jackpot fanfare
+    const notes = [523,659,784,1047,1319];
+    notes.forEach((f,i) => playTone(f,'triangle',0.3,0.4,i*0.12));
+    // extra shimmer
+    setTimeout(()=>{
+      const n2=[1047,1319,1568,2093];
+      n2.forEach((f,i)=>playTone(f,'sine',0.25,0.3,i*0.1));
+    }, 700);
+  } else if (mult >= 8) {
+    // big win
+    [523,659,784,1047].forEach((f,i) => playTone(f,'triangle',0.25,0.35,i*0.1));
+  } else if (mult >= 4) {
+    // medium win
+    [440,554,659].forEach((f,i) => playTone(f,'triangle',0.2,0.3,i*0.09));
+  } else {
+    // small win
+    playTone(440,'sine',0.15,0.25);
+    playTone(554,'sine',0.15,0.2,0.1);
+  }
+}
+
+function soundLoss() {
+  playTone(220,'sawtooth',0.12,0.1);
+  playTone(180,'sawtooth',0.15,0.1,0.1);
+}
+
+// ─── Weighted reel ─────────────────────────────────────────────────────────
+// Higher win rate: cherries ~35%, lemons ~20%, grapes ~15%, clover ~12%,
+// bell ~8%, diamond ~5%, 7 ~5%
+const REEL = [
+  '🍒','🍒','🍒','🍒','🍒','🍒','🍒',  // 7 = ~35%
+  '🍋','🍋','🍋','🍋',                    // 4 = ~20%
+  '🍇','🍇','🍇',                         // 3 = ~15%
+  '🍀','🍀',                              // 2 = ~10%
+  '🔔','🔔',                              // 2 = ~10%
+  '💎',                                   // 1 = ~5%
+  '7️⃣',                                  // 1 = ~5%
+];
+
+const PAYOUTS = {
+  '7️⃣7️⃣7️⃣': 50,
+  '💎💎💎':   20,
+  '🔔🔔🔔':   15,
+  '🍀🍀🍀':   10,
+  '🍇🍇🍇':    8,
+  '🍋🍋🍋':    5,
+  '🍒🍒🍒':    4,
+};
+
+const BET_STEPS = [5,10,20,50,100];
+
+let balance    = 1000;
+let betIdx     = 1;
+let spinning   = false;
+let totalSpins = 0;
+
+const balanceEl   = document.getElementById('balance');
+const lastWinEl   = document.getElementById('lastWin');
+const spinCountEl = document.getElementById('spinCount');
+const msgEl       = document.getElementById('message');
+const betDisp     = document.getElementById('betDisplay');
+const spinBtn     = document.getElementById('spinBtn');
+const reels       = [0,1,2].map(i => document.getElementById('r'+i));
+
+function updateUI() {
+  balanceEl.textContent   = balance;
+  betDisp.textContent     = BET_STEPS[betIdx];
+  spinCountEl.textContent = totalSpins;
+  document.getElementById('betDown').disabled = betIdx === 0;
+  document.getElementById('betUp').disabled   = betIdx === BET_STEPS.length - 1;
+  spinBtn.disabled = spinning || balance < BET_STEPS[betIdx];
+}
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ─── Win/Loss schedule ────────────────────────────────────────────────────────
+// Pattern: win on spin index (1-based) as listed; loop infinitely.
+// [10, 3, 5, 15, 2, 20, 1, 9] → win on spin 10, then 3 later (spin13), etc.
+const WIN_GAPS = [10, 3, 5, 15, 2, 20, 1, 9];
+let gapIdx      = 0;          // which gap we're currently in
+let spinsInGap  = 0;          // how many spins fired since last win
+let nextWinAt   = WIN_GAPS[0]; // spin-count-within-gap that triggers next win
+
+function advanceSchedule() {
+  gapIdx = (gapIdx + 1) % WIN_GAPS.length;
+  nextWinAt = WIN_GAPS[gapIdx];
+  spinsInGap = 0;
+}
+
+function forcedWinSymbol() {
+  // Pick a symbol weighted toward common wins (cherries/lemons most likely)
+  const winKeys  = Object.keys(PAYOUTS);
+  const weights  = [1, 2, 3, 5, 8, 15, 22]; // 7️⃣=1 💎=2 🔔=3 🍀=5 🍇=8 🍋=15 🍒=22
+  const total    = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random() * total;
+  let chosen = winKeys[0];
+  for (let i = winKeys.length - 1; i >= 0; i--) {
+    r -= weights[i];
+    if (r <= 0) { chosen = winKeys[i]; break; }
+  }
+  // Extract single emoji (handles multi-codepoint like 7️⃣)
+  const emojis = [...chosen];
+  const third  = emojis.length / 3;
+  const single = emojis.slice(0, third).join('');
+  return [single, single, single];
+}
+
+function forcedLoss() {
+  // Generate three symbols guaranteed not to be a winning combo
+  let s;
+  do {
+    s = [rand(REEL), rand(REEL), rand(REEL)];
+  } while (
+    PAYOUTS[s.join('')] ||
+    (s[0] === '🍒' && s[1] === '🍒')
+  );
+  return s;
+}
+
+function generateResult() {
+  spinsInGap++;
+  if (spinsInGap >= nextWinAt) {
+    advanceSchedule();
+    return forcedWinSymbol();
+  }
+  return forcedLoss();
+}
+
+function spin() {
+  if (spinning || balance < BET_STEPS[betIdx]) return;
+  // Resume audio context if suspended (browser autoplay policy)
+  if (AC.state === 'suspended') AC.resume();
+
+  spinning = true;
+  const bet = BET_STEPS[betIdx];
+  balance -= bet;
+  totalSpins++;
+  lastWinEl.textContent = 0;
+  msgEl.className = 'message loss';
+  msgEl.textContent = '...';
+  updateUI();
+
+  soundSpin();
+
+  const finalSymbols = generateResult();
+  const delays = [600, 900, 1200];
+
+  reels.forEach(r => r.classList.add('spinning'));
+
+  delays.forEach((delay, i) => {
+    let flicker = setInterval(() => { reels[i].textContent = rand(REEL); }, 80);
+    setTimeout(() => {
+      clearInterval(flicker);
+      reels[i].classList.remove('spinning');
+      reels[i].textContent = finalSymbols[i];
+      soundReelStop();
+      if (i === 2) setTimeout(() => evaluate(finalSymbols, bet), 150);
+    }, delay);
+  });
+}
+
+function evaluate(symbols, bet) {
+  const key = symbols.join('');
+  let mult = 0, msg = '', msgClass = 'loss';
+
+  if (PAYOUTS[key]) {
+    mult = PAYOUTS[key];
+    if (mult >= 20)      { msg = `🎉 ჯეკპოტი! ×${mult} — მოიგე ${mult*bet}!`; msgClass = 'big'; }
+    else if (mult >= 10) { msg = `🏆 დიდი მოგება! ×${mult} — ${mult*bet}₾`;   msgClass = 'big'; }
+    else                 { msg = `✅ მოიგე! ×${mult} — +${mult*bet}₾`;         msgClass = 'win'; }
+  } else if (symbols[0]==='🍒' && symbols[1]==='🍒') {
+    mult = 2;
+    msg = `🍒 ორი ალუბალი! ×2 — +${2*bet}₾`;
+    msgClass = 'win';
+  } else {
+    msg = '😔 ვერ მოიგე, სცადე ისევ!';
+  }
+
+  if (mult > 0) {
+    const winAmt = mult * bet;
+    balance += winAmt;
+    lastWinEl.textContent = winAmt;
+    soundWin(mult);
+    reels.forEach(r => {
+      r.classList.remove('win-flash');
+      void r.offsetWidth;
+      r.classList.add('win-flash');
+    });
+  } else {
+    soundLoss();
+  }
+
+  msgEl.className = 'message ' + msgClass;
+  msgEl.textContent = msg;
+
+  if (balance <= 0) {
+    setTimeout(() => {
+      msgEl.textContent = '💸 ბალანსი ამოიწურა! თავიდან დაიწყე.';
+      msgEl.className = 'message loss';
+      balance = 1000;
+      updateUI();
+    }, 1200);
+  }
+
+  spinning = false;
+  updateUI();
+}
+
+document.getElementById('betDown').addEventListener('click', () => { soundClick(); if (betIdx > 0) betIdx--; updateUI(); });
+document.getElementById('betUp').addEventListener('click',   () => { soundClick(); if (betIdx < BET_STEPS.length-1) betIdx++; updateUI(); });
+document.getElementById('maxBet').addEventListener('click',  () => { soundClick(); betIdx = BET_STEPS.length-1; updateUI(); });
+spinBtn.addEventListener('click', spin);
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); spin(); } });
+
+updateUI();
+</script>
+</body>
+</html>
